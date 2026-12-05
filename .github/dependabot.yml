@@ -1,0 +1,16 @@
+version: 2
+updates:
+  # Swift Package Manager. Package.swift has no external dependencies today;
+  # this block starts proposing updates as soon as one is added.
+  # Add a "github-actions" block when the first workflow lands in .github/workflows/.
+  - package-ecosystem: "swift"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    cooldown:
+      default-days: 3
+      semver-major-days: 7
+    groups:
+      swift-minor-and-patch:
+        update-types: ["minor", "patch"]
