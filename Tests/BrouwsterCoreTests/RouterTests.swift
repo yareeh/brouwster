@@ -37,7 +37,36 @@ import BrouwsterCore
         #expect(route("https://mail.google.com/", rules: rules.reversed()) == chromeWork)
     }
 
-    @Test(arguments: ["*.linkedin.com", " LinkedIn.com ", "https://www.linkedin.com/feed", "linkedin.com/"])
+    @Test(arguments: [
+        "https://github.com/VaisalaCorp",
+        "https://github.com/vaisalacorp/",
+        "https://www.github.com/VaisalaCorp/repo/issues/1",
+        "https://github.com/VaisalaCorp?tab=repositories",
+    ])
+    func pathRuleMatchesPathAndBelow(url: String) {
+        #expect(route(url, rules: [DomainRule(domain: "github.com/VaisalaCorp", target: chromeWork)], default: safari) == chromeWork)
+    }
+
+    @Test(arguments: [
+        "https://github.com/skyeclaw/skyebot/issues",
+        "https://github.com/VaisalaCorpX",
+        "https://github.com/",
+        "https://gist.github.com/someone/VaisalaCorp",
+    ])
+    func pathRuleIgnoresOtherPaths(url: String) {
+        #expect(route(url, rules: [DomainRule(domain: "github.com/VaisalaCorp", target: chromeWork)], default: safari) == safari)
+    }
+
+    @Test func pathRuleBeatsHostRule() {
+        let rules = [
+            DomainRule(domain: "github.com/VaisalaCorp", target: chromeWork),
+            DomainRule(domain: "github.com", target: edge),
+        ]
+        #expect(route("https://github.com/VaisalaCorp/x", rules: rules) == chromeWork)
+        #expect(route("https://github.com/skyeclaw/skyebot", rules: rules) == edge)
+    }
+
+    @Test(arguments: ["*.linkedin.com", " LinkedIn.com ", "https://www.linkedin.com/", "linkedin.com/"])
     func toleratesHowUsersTypeDomains(domain: String) {
         #expect(route("https://linkedin.com/", rules: [DomainRule(domain: domain, target: chromeWork)]) == chromeWork)
     }

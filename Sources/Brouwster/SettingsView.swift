@@ -76,7 +76,7 @@ private struct RulesTab: View {
             } header: {
                 Text("Domain rules")
             } footer: {
-                Text("A domain also matches its subdomains: linkedin.com covers www.linkedin.com and fi.linkedin.com. The most specific rule wins.")
+                Text("A domain also matches its subdomains: linkedin.com covers www.linkedin.com and fi.linkedin.com. Add a path to narrow it: github.com/acme matches github.com/acme/repo but not github.com/other. The most specific rule wins.")
                     .foregroundStyle(.secondary)
             }
 
