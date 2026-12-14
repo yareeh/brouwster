@@ -98,12 +98,31 @@ private struct BrowsersTab: View {
 
     var body: some View {
         VStack(alignment: .leading) {
+            if !model.browsersWithBlockedProfiles.isEmpty {
+                HStack(alignment: .top) {
+                    Image(systemName: "lock.fill").foregroundStyle(.orange)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("macOS is blocking Brouwster from reading profiles of "
+                            + model.browsersWithBlockedProfiles.map(\.name).formatted(.list(type: .and)) + ".")
+                            .font(.headline)
+                        Text("Your rules still open links in the right profiles. To show profile names here, allow Brouwster in Privacy & Security → Full Disk Access, then rescan.")
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Button("Open Privacy Settings") { model.openPrivacySettings() }
+                }
+                .padding(.bottom, 4)
+            }
             List(model.browsers) { browser in
                 VStack(alignment: .leading, spacing: 4) {
                     HStack {
                         Image(nsImage: browser.icon).resizable().frame(width: 24, height: 24)
                         Text(browser.name).font(.headline)
                         Text(browser.bundleIdentifier).foregroundStyle(.secondary).font(.caption)
+                        if browser.profilesBlocked {
+                            Label("Profiles blocked by macOS", systemImage: "lock.fill")
+                                .foregroundStyle(.orange).font(.caption)
+                        }
                     }
                     ForEach(browser.profiles) { profile in
                         HStack {

@@ -6,6 +6,8 @@ struct InstalledBrowser: Identifiable, Hashable {
     var name: String
     var applicationURL: URL
     var profiles: [BrowserProfile]
+    /// macOS denied reading this browser's profile list, so `profiles` is empty for that reason.
+    var profilesBlocked = false
 
     var id: String { bundleIdentifier }
     var icon: NSImage { NSWorkspace.shared.icon(forFile: applicationURL.path) }
@@ -24,7 +26,10 @@ enum BrowserCatalog {
                     ?? (bundle.object(forInfoDictionaryKey: "CFBundleName") as? String)
                     ?? url.deletingPathExtension().lastPathComponent
                 let profiles = BrowserFamily.profiles(forBundleIdentifier: id)
-                return InstalledBrowser(bundleIdentifier: id, name: name, applicationURL: url, profiles: profiles)
+                return InstalledBrowser(
+                    bundleIdentifier: id, name: name, applicationURL: url, profiles: profiles,
+                    profilesBlocked: profiles.isEmpty && BrowserFamily.isProfileDataBlocked(forBundleIdentifier: id)
+                )
             }
             .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }

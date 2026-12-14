@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-import BrouwsterCore
+@testable import BrouwsterCore
 
 @Suite struct ProfileScannerTests {
     let dataDirectory: URL
@@ -73,5 +73,12 @@ import BrouwsterCore
         #expect(ChromiumProfileScanner().profiles(inUserDataDirectory: dataDirectory).isEmpty)
         try writeLocalState("not json")
         #expect(ChromiumProfileScanner().profiles(inUserDataDirectory: dataDirectory).isEmpty)
+    }
+
+    @Test func missingOrReadableProfileFileIsNotBlocked() throws {
+        let file = dataDirectory.appendingPathComponent("Local State")
+        #expect(!BrowserFamily.isBlocked(file))
+        try writeLocalState("{}")
+        #expect(!BrowserFamily.isBlocked(file))
     }
 }

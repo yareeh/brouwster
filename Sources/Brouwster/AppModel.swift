@@ -69,9 +69,20 @@ final class AppModel {
             return browser.profiles.isEmpty ? browser.name : "\(browser.name) — last used profile"
         }
         guard let profile = browser.profiles.first(where: { $0.directory == directory }) else {
-            return "\(browser.name) — missing profile \(directory)"
+            // Blocked: the profile is likely fine, we just can't read its name.
+            return browser.profilesBlocked ? "\(browser.name) — \(directory)" : "\(browser.name) — missing profile \(directory)"
         }
         return "\(browser.name) — \(profile.name)" + (profile.email.map { " (\($0))" } ?? "")
+    }
+
+    // MARK: Privacy
+
+    /// Browsers whose profiles macOS hides from Brouwster until it is allowed to read other apps' data.
+    var browsersWithBlockedProfiles: [InstalledBrowser] { browsers.filter(\.profilesBlocked) }
+
+    func openPrivacySettings() {
+        // Full Disk Access reliably covers other apps' data folders.
+        NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles")!)
     }
 
     // MARK: System default browser

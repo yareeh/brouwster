@@ -17,8 +17,17 @@ cp "$bin/Brouwster" "$app/Contents/MacOS/"
 cp Resources/Brouwster-Info.plist "$app/Contents/Info.plist"
 cp "$bin/BrouwsterRouter" "$router/Contents/MacOS/"
 cp Resources/Router-Info.plist "$router/Contents/Info.plist"
-codesign --force --sign - "$router"
-codesign --force --sign - "$app"
+# Sign with a stable certificate: macOS ties privacy grants (reading browsers' profile lists) to the
+# signature, and an ad-hoc signature changes on every build, silently revoking them.
+identity="${BROUWSTER_SIGN_IDENTITY:-$(security find-identity -v -p codesigning 2>/dev/null \
+  | awk -F'"' '/Apple Development/ { print $2; exit }')}"
+if [[ -z "$identity" ]]; then
+  identity=-
+  echo "warning: no Apple Development certificate; signing ad-hoc, so privacy grants reset on every build" >&2
+fi
+codesign --force --sign "$identity" "$router"
+codesign --force --sign "$identity" "$app"
+echo "Signed with: $identity"
 echo "Built $app"
 
 if [[ "${1:-}" == "--install" ]]; then
