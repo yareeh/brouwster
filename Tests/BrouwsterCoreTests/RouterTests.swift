@@ -66,6 +66,18 @@ import BrouwsterCore
         #expect(route("https://github.com/skyeclaw/skyebot", rules: rules) == edge)
     }
 
+    @Test func sameHostPathRulesPickTheMatchingPathRegardlessOfOrder() {
+        let rules = [
+            DomainRule(domain: "github.com/VaisalaCorp", target: chromeWork),
+            DomainRule(domain: "github.com/skyeclaw", target: edge),
+        ]
+        for ordered in [rules, rules.reversed()] {
+            #expect(route("https://github.com/skyeclaw/skyebot", rules: ordered, default: safari) == edge)
+            #expect(route("https://github.com/VaisalaCorp/repo", rules: ordered, default: safari) == chromeWork)
+            #expect(route("https://github.com/someoneelse", rules: ordered, default: safari) == safari)
+        }
+    }
+
     @Test(arguments: ["*.linkedin.com", " LinkedIn.com ", "https://www.linkedin.com/", "linkedin.com/"])
     func toleratesHowUsersTypeDomains(domain: String) {
         #expect(route("https://linkedin.com/", rules: [DomainRule(domain: domain, target: chromeWork)]) == chromeWork)
