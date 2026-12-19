@@ -83,6 +83,61 @@ import BrouwsterCore
         #expect(route("https://linkedin.com/", rules: [DomainRule(domain: domain, target: chromeWork)]) == chromeWork)
     }
 
+    @Test func gmailAuthuserRuleFromUserConfig() {
+        let rules = [
+            DomainRule(domain: "accounts.google.com", target: edge),
+            DomainRule(domain: "mail.google.com/mail/?authuser=yareeh@gmail.com", target: chromeWork),
+        ]
+        #expect(route("https://mail.google.com/mail/?authuser=yareeh@gmail.com#all/1a273d4035467ebe", rules: rules, default: safari) == chromeWork)
+    }
+
+    @Test(arguments: [
+        "https://mail.google.com/mail/?authuser=yareeh@gmail.com#all/1a273d4035467ebe",
+        "https://mail.google.com/mail/?authuser=YAREEH%40gmail.com",
+        "https://calendar.google.com/calendar/r?authuser=yareeh@gmail.com",
+        "https://example.com/#yareeh@gmail.com",
+    ])
+    func slashRuleMatchesAnywhereInURL(url: String) {
+        #expect(route(url, rules: [DomainRule(domain: " /yareeh@gmail.com/ ", target: chromeWork)], default: safari) == chromeWork)
+    }
+
+    @Test(arguments: ["https://mail.google.com/mail/?authuser=other@gmail.com", "https://yareeh.example/"])
+    func slashRuleIgnoresURLsWithoutTheText(url: String) {
+        #expect(route(url, rules: [DomainRule(domain: "/yareeh@gmail.com/", target: chromeWork)], default: safari) == safari)
+    }
+
+    @Test func slashRuleIsARegularExpression() {
+        let rules = [DomainRule(domain: #"/authuser=(1|yareeh@gmail\.com)/"#, target: chromeWork)]
+        #expect(route("https://mail.google.com/mail/?authuser=1", rules: rules, default: safari) == chromeWork)
+        #expect(route("https://mail.google.com/mail/?authuser=2", rules: rules, default: safari) == safari)
+    }
+
+    @Test func invalidRegularExpressionMatchesLiterally() {
+        let rules = [DomainRule(domain: "/a(b/", target: chromeWork)]
+        #expect(route("https://example.com/a(b", rules: rules, default: safari) == chromeWork)
+        #expect(route("https://example.com/ab", rules: rules, default: safari) == safari)
+    }
+
+    @Test func slashRuleBeatsHostAndPathRulesRegardlessOfOrder() {
+        let rules = [
+            DomainRule(domain: "mail.google.com/mail", target: edge),
+            DomainRule(domain: "/yareeh/", target: chromeWork),
+        ]
+        for ordered in [rules, rules.reversed()] {
+            #expect(route("https://mail.google.com/mail/?authuser=yareeh@gmail.com", rules: ordered) == chromeWork)
+            #expect(route("https://mail.google.com/mail/?authuser=work@lakeview.fi", rules: ordered) == edge)
+        }
+    }
+
+    @Test func longerSlashRuleWins() {
+        let rules = [
+            DomainRule(domain: "/gmail.com/", target: edge),
+            DomainRule(domain: "/yareeh@gmail.com/", target: chromeWork),
+        ]
+        #expect(route("https://x.com/?u=yareeh@gmail.com", rules: rules) == chromeWork)
+        #expect(route("https://x.com/?u=other@gmail.com", rules: rules) == edge)
+    }
+
     @Test func fallsBackToDefaultOrNothing() {
         let rules = [DomainRule(domain: "linkedin.com", target: chromeWork)]
         #expect(route("https://example.com/", rules: rules, default: safari) == safari)
