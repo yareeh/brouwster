@@ -1,8 +1,60 @@
 import Foundation
 
 enum DomainMatch {
-    /// A user-typed rule such as "github.com/VaisalaCorp", split into a bare host and an optional path prefix.
-    struct Pattern: Equatable {
+    /// A user-typed rule: either a host with an optional path prefix such as "github.com/VaisalaCorp",
+    /// or a regular expression between slashes such as "/yareeh@gmail.com/" that may match anywhere in the URL.
+    enum Pattern {
+        case hostPath(HostPath)
+        case anywhere(Anywhere)
+
+        init(_ value: String) {
+            let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+            if trimmed.count > 2, trimmed.hasPrefix("/"), trimmed.hasSuffix("/") {
+                self = .anywhere(Anywhere(String(trimmed.dropFirst().dropLast())))
+            } else {
+                self = .hostPath(HostPath(trimmed))
+            }
+        }
+
+        /// Anywhere rules beat host rules; within each kind, longer rules are more specific.
+        var specificity: Int {
+            switch self {
+            case let .hostPath(pattern): pattern.specificity
+            case let .anywhere(pattern): 1_000_000 + pattern.source.count
+            }
+        }
+
+        func matches(_ url: URL) -> Bool {
+            switch self {
+            case let .hostPath(pattern): pattern.matches(url)
+            case let .anywhere(pattern): pattern.matches(url)
+            }
+        }
+    }
+
+    /// Matches a case-insensitive regular expression anywhere in the URL, with or without percent-decoding.
+    /// Text that is not a valid regular expression is matched literally.
+    struct Anywhere {
+        var source: String
+        private let regex: NSRegularExpression
+
+        init(_ source: String) {
+            self.source = source
+            let pattern = (try? NSRegularExpression(pattern: source)) == nil
+                ? NSRegularExpression.escapedPattern(for: source) : source
+            regex = try! NSRegularExpression(pattern: pattern, options: [.caseInsensitive])
+        }
+
+        func matches(_ url: URL) -> Bool {
+            let raw = url.absoluteString
+            return [raw, raw.removingPercentEncoding ?? raw].contains { text in
+                regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) != nil
+            }
+        }
+    }
+
+    /// A host with an optional path prefix, such as "github.com/VaisalaCorp". Any query or fragment is ignored.
+    struct HostPath: Equatable {
         var host: String
         /// Lowercased path segments the URL path must start with; empty matches any path.
         var pathSegments: [String]
