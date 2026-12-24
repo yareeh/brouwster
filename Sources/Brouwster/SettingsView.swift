@@ -80,6 +80,13 @@ private struct RulesTab: View {
                     .foregroundStyle(.secondary)
             }
 
+            Section {
+                Toggle("Sync with iCloud", isOn: Binding(get: { model.syncEnabled }, set: model.setSyncEnabled))
+            } footer: {
+                Text(model.syncStatus ?? "Shares rules and the default target with your other Macs through iCloud Drive. Changes arrive when Brouwster is opened.")
+                    .foregroundStyle(.secondary)
+            }
+
             Section("Try a link") {
                 TextField("URL", text: $testURL, prompt: Text("https://www.linkedin.com/feed/?trk=abc"))
                 if let preview = model.preview(testURL) {
@@ -143,7 +150,10 @@ private struct BrowsersTab: View {
                 Text("\(model.browsers.count) browsers, \(model.browsers.map(\.profiles.count).reduce(0, +)) profiles")
                     .foregroundStyle(.secondary)
                 Spacer()
-                Button("Rescan Browsers and Profiles", systemImage: "arrow.clockwise") { model.rescan() }
+                Button("Rescan Browsers and Profiles", systemImage: "arrow.clockwise") {
+                    model.rescan()
+                    Task { await model.sync() }
+                }
             }
         }
     }

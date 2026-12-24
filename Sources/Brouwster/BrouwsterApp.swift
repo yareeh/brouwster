@@ -12,6 +12,10 @@ struct BrouwsterApp: App {
             SettingsView(model: model)
                 .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
                     model.refreshDefaultBrowserStatus()
+                    Task { await model.sync() }
+                }
+                .onReceive(NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)) { _ in
+                    model.flushSync()
                 }
         }
     }
