@@ -5,6 +5,8 @@ public struct BrowserTarget: Codable, Hashable, Sendable {
     public var bundleIdentifier: String
     /// Chromium profile directory name such as "Default" or "Profile 1".
     public var profileDirectory: String?
+    /// A profile chosen on another Mac that has no counterpart here; links open in the browser without a profile.
+    public var unmatchedProfile: ProfileIdentity?
 
     public init(bundleIdentifier: String, profileDirectory: String? = nil) {
         self.bundleIdentifier = bundleIdentifier

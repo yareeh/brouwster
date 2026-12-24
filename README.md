@@ -26,6 +26,16 @@ Open Brouwster and click **Make Default Browser** (macOS asks for confirmation);
 
 Config lives in `~/Library/Application Support/Brouwster/config.json`.
 
+## Sync between Macs
+
+Turn on **Sync with iCloud** in Brouwster on each Mac. Settings are shared through `Brouwster/settings.json` in iCloud Drive.
+
+- Changes arrive when Brouwster (the settings app) is opened or brought to the front. Links are always routed from the local config, so they never wait for iCloud.
+- The first sync on a Mac combines its rules with the shared ones; for the same domain the shared rule wins. After that the newest change wins.
+- Before synced settings replace the local ones, those are kept in `config.backup.json` next to the config.
+- Profiles are matched by account email, then by name, because directories such as `Profile 1` differ between Macs. A rule whose profile is missing on a Mac opens in that browser's last used profile there.
+- The shared file contains the names and account emails of the profiles your rules use.
+
 ## Layout
 
 - `Sources/BrouwsterCore` — tested logic: `URLCleaner`, `Router`, `ChromiumProfileScanner`, `FirefoxProfileScanner`, `LaunchPlan`, `ConfigStore`.

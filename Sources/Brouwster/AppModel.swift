@@ -7,8 +7,18 @@ final class AppModel {
     private(set) var browsers: [InstalledBrowser] = []
     private(set) var isDefaultBrowser = false
     var config: RoutingConfig {
-        didSet { try? store.save(config) }
+        didSet {
+            try? store.save(config)
+            if !applyingSyncedConfig { localConfigChanged() }
+        }
     }
+
+    // iCloud sync, see SettingsSync.swift.
+    var syncEnabled: Bool
+    var syncStatus: String?
+    @ObservationIgnored let syncState = SyncState()
+    @ObservationIgnored var pendingSync: Task<Void, Never>?
+    @ObservationIgnored private var applyingSyncedConfig = false
 
     private let store: ConfigStore
     private let cleaner = URLCleaner()
@@ -24,7 +34,16 @@ final class AppModel {
     init(store: ConfigStore = .standard) {
         self.store = store
         config = store.load()
+        syncEnabled = syncState.enabled
         rescan()
+    }
+
+    /// Replaces the config without treating it as an edit made on this Mac.
+    func replaceConfig(_ new: RoutingConfig) {
+        try? store.backUp()
+        applyingSyncedConfig = true
+        config = new
+        applyingSyncedConfig = false
     }
 
     func rescan() {
@@ -64,6 +83,9 @@ final class AppModel {
     func label(for target: BrowserTarget) -> String {
         guard let browser = browsers.first(where: { $0.bundleIdentifier == target.bundleIdentifier }) else {
             return "Not installed: \(target.bundleIdentifier)"
+        }
+        if let profile = target.unmatchedProfile {
+            return "\(browser.name) — no profile here for \(profile.email ?? profile.name ?? profile.directory)"
         }
         guard let directory = target.profileDirectory else {
             return browser.profiles.isEmpty ? browser.name : "\(browser.name) — last used profile"

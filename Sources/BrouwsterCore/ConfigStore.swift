@@ -20,6 +20,13 @@ public struct ConfigStore: Sendable {
         return config
     }
 
+    /// Keeps a copy of the current file as `config.backup.json` next to it, replacing the previous copy.
+    public func backUp() throws {
+        guard let data = try? Data(contentsOf: fileURL) else { return }
+        let backup = fileURL.deletingLastPathComponent().appendingPathComponent("config.backup.json")
+        try data.write(to: backup, options: .atomic)
+    }
+
     public func save(_ config: RoutingConfig) throws {
         try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
         let encoder = JSONEncoder()
